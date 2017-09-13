@@ -21,3 +21,6 @@ It should look like that:
 ## Pam service files are invalid
 
 The pam files of spawny are written with the assertion that there is a other pam file called system-login. This file will be included. If this file does not exist on your system you need to adjust this file name in [spawny](https://github.com/marcelhollerbach/spawny/blob/master/data/spawny)
+
+## /etc/pam.d/spawny include on Fedora
+Edit /etc/pam.d/spawny and replace all instance of system-login with password-auth to make spawny work with Fedora.
