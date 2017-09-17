@@ -1,26 +1,33 @@
-# Debugging
+# Spawny
 
-If you see something that doesnt look like intended, feel free to create a issue.
-To provide good informations please attach the output of "sudo journalctl -b -u sp-daemon"
+## What is different to usual Loginmanagers?
 
-It should look like that:
+A conservative loginmanager has a very basic workflow like:
 
-    Apr 24 10:34:37 bu5hm4n-laptop sp-daemon[334]: INF<greeter.c:123>Greeter(345) started.
-    Apr 24 10:34:37 bu5hm4n-laptop sp-daemon[334]: INF<server.c:163>Greeter said ehllo, wrote system_data
-    Apr 24 10:34:37 bu5hm4n-laptop sp-daemon[334]: INF<sessionmgt_logind.c:103>Error, The given field is not specified for
-    Apr 24 10:34:46 bu5hm4n-laptop sp-daemon[334]: INF<server.c:192>Greeter login try
-    Apr 24 10:34:46 bu5hm4n-laptop sp-daemon[334]: INF<sessionmgt_logind.c:103>Error, The given field is not specified for
-    Apr 24 10:34:46 bu5hm4n-laptop sp-daemon[334]: INF<spawnservice.c:105>0x2249960: Activating session c2
-    Apr 24 10:34:47 bu5hm4n-laptop sp-daemon[334]: INF<spawnservice.c:110>0x2249960: Session is up
-    Apr 24 10:34:47 bu5hm4n-laptop sp-daemon[334]: INF<server.c:101>User Session alive.
-    Apr 24 10:34:47 bu5hm4n-laptop sp-daemon[334]: INF<spawnregistery.c:84>Looks like 345 has terminated
+- Start a xserver
+- Start a greeter window that somehow prompts for a password
+- Start a session for the user and close the greeter window
 
+However, this workflow has several downsides:
 
-# Known problems
+1. A started session has not a fresh and clean xserver there has already been a other window messing with the xserver, and possiblity messing with settings
 
-## Pam service files are invalid
+2. Detecting the session has ended is quite complicated, and there is no real easy solution for monitoring this.
 
-The pam files of spawny are written with the assertion that there is a other pam file called system-login. This file will be included. If this file does not exist on your system you need to adjust this file name in [spawny](https://github.com/marcelhollerbach/spawny/blob/master/data/spawny)
+3. You cannot run anything that is not a xserver session
 
-## /etc/pam.d/spawny include on Fedora
-Edit /etc/pam.d/spawny and replace all instance of system-login with password-auth to make spawny work with Fedora.
+4. A developer of a window manager often just uses *startx* to start his session, and thus starts in a clean xserver. Where noone ever changed anything before
+
+To change this spawny has its own design solutions in that regard
+
+## The spawny design
+
+Spawny has a central daemon that listens for requests.
+
+The daemon can start sessions that are part of 3 templates, tty, xserver and wayland.
+
+A request can be for example the starting of a greeter, which will mean that the daemon will start a session and execute its own fallback cli greeter there or a other graphical one.
+
+A login request from a greeter ends up in a started session. In the session itself a process will be started, which is different for each template, for x for example, simply startx <path to wm> is executed, for wayland just the path to the compositor is taken, and for the tty template a simple shell will be executed.
+
+Detecting if a session is ended is quite easy here, each session has a session leader, spawny is placing there a process that just waits for the pid of the started process to terminate. Once that happens, it simply requests the daemon to start a greeter. So the user is never left with a unusable system.
