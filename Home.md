@@ -31,3 +31,7 @@ A request can be for example the starting of a greeter, which will mean that the
 A login request from a greeter ends up in a started session. In the session itself a process will be started, which is different for each template, for x for example, simply startx <path to wm> is executed, for wayland just the path to the compositor is taken, and for the tty template a simple shell will be executed.
 
 Detecting if a session is ended is quite easy here, each session has a session leader, spawny is placing there a process that just waits for the pid of the started process to terminate. Once that happens, it simply requests the daemon to start a greeter. So the user is never left with a unusable system.
+
+## Future ideas
+
+Implement some sort of watchdog for graphical greeters and sessions, for the case we detect that a session hasnt sent any frame to the graphic device we can force the daemon to bring up a greeter, and focus this session.
